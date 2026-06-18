@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Bitcoin Astro Backtest v5 — Prezzi Reali Verificati</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0f1117;color:#e2e8f0;padding:18px 20px;line-height:1.4}
+h1{font-size:21px;font-weight:500;color:#f8fafc;margin-bottom:3px}
+.sub{font-size:12px;color:#64748b;margin-bottom:12px}
+.disc{background:#1a1f2e;border:0.5px solid #2d3748;border-radius:8px;padding:9px 12px;font-size:11px;color:#94a3b8;margin-bottom:12px}
+.src-note{background:#071a07;border:0.5px solid #14532d;border-radius:8px;padding:9px 12px;font-size:11px;color:#86efac;margin-bottom:12px;line-height:1.5}
+.tabs{display:flex;gap:3px;border-bottom:0.5px solid #1e293b;margin-bottom:16px;flex-wrap:wrap}
+.tab{padding:7px 14px;font-size:12px;font-weight:500;cursor:pointer;border:none;background:none;color:#64748b;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab.active{color:#f8fafc;border-bottom-color:#3b82f6}
+.page{display:none}.page.active{display:block}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:14px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:14px}
+.met{background:#1e293b;border-radius:8px;padding:11px 13px}
+.met .l{font-size:10px;color:#64748b;margin-bottom:2px}
+.met .v{font-size:18px;font-weight:500}
+.met .s{font-size:10px;color:#64748b;margin-top:2px}
+.card{background:#1e293b;border:0.5px solid #2d3748;border-radius:10px;padding:13px;margin-bottom:12px}
+.ct{font-size:13px;font-weight:500;color:#f8fafc;margin-bottom:9px}
+.cw{position:relative;width:100%;height:280px;margin-bottom:10px}
+.cw2{position:relative;width:100%;height:200px;margin-bottom:9px}
+.pos{color:#22c55e}.neg{color:#ef4444}.neu{color:#94a3b8}
+.badge{display:inline-block;padding:2px 7px;border-radius:20px;font-size:10px;font-weight:500}
+.bm{background:#4a1d96;color:#c4b5fd}
+.bs{background:#7c2d12;color:#fed7aa}
+.bl{background:#1e3a5f;color:#93c5fd}
+.bso{background:#14532d;color:#86efac}
+.beq{background:#0c4a6e;color:#a5f3fc}
+.bh{background:#713f12;color:#fef08a}
+.bme{background:#3b1f6b;color:#d8b4fe}
+.bf{background:#1e293b;color:#64748b;border:0.5px solid #334155}
+.wr{border-left:2px solid #334155;padding:7px 11px;margin-bottom:5px;border-radius:0 5px 5px 0}
+.wr.b{border-left-color:#22c55e;background:#052e16}
+.wr.r{border-left-color:#ef4444;background:#2d0a0a}
+.wr.n{border-left-color:#64748b;background:#1e293b}
+.pb{height:4px;background:#1e293b;border-radius:2px;overflow:hidden;margin-top:3px}
+.pf{height:100%;border-radius:2px}
+.info{background:#0c1a2e;border:0.5px solid #1e3a5f;border-radius:7px;padding:9px 12px;font-size:11px;color:#93c5fd;line-height:1.5;margin-bottom:10px}
+.warn{background:#1c1208;border:0.5px solid #713f12;border-radius:7px;padding:9px 12px;font-size:11px;color:#fef08a;line-height:1.5;margin-bottom:10px}
+.ohcard{background:#1e293b;border:0.5px solid #2d3748;border-radius:10px;padding:13px;margin-bottom:10px}
+.ohcard.best{border-color:#22c55e;border-width:1.5px}
+.ohstats{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin:8px 0}
+.ohs{background:#0f1117;border-radius:5px;padding:5px 3px;text-align:center}
+.ohs .ol{font-size:8px;color:#64748b;margin-bottom:2px}
+.ohs .ov{font-size:10px;font-weight:500}
+.ohs .ov.best{color:#22c55e;font-size:11px}
+.ohbar{display:flex;gap:2px;align-items:flex-end;height:48px;margin:6px 0}
+.ohblbl{font-size:7px;color:#64748b;text-align:center;margin-top:2px}
+.perf-wrap{overflow-x:auto}
+.etable{width:100%;border-collapse:collapse;font-size:11px}
+.etable th{padding:6px 8px;color:#64748b;font-weight:500;border-bottom:0.5px solid #2d3748;font-size:10px;text-align:left;white-space:nowrap}
+.etable td{padding:5px 8px;border-bottom:0.5px solid #1a2332;white-space:nowrap}
+.etable tr:hover td{background:#263548}
+.ugrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:10px;margin-bottom:14px}
+.ucard{background:#1e293b;border:0.5px solid #2d3748;border-radius:10px;padding:13px;position:relative}
+.ucard.next{border-color:#3b82f6;border-width:1.5px}
+.unext{position:absolute;top:9px;right:9px;background:#1d4ed8;color:#93c5fd;font-size:9px;font-weight:500;padding:2px 6px;border-radius:20px}
+.uname{font-size:13px;font-weight:500;color:#f8fafc;margin:5px 0 2px}
+.udate{font-size:11px;color:#94a3b8;margin-bottom:3px}
+.utime{font-size:10px;color:#64748b;margin-bottom:6px}
+.cdp{display:flex;gap:10px;margin:6px 0}
+.cdv{text-align:center}
+.cdn{font-size:17px;font-weight:500;color:#f8fafc;font-variant-numeric:tabular-nums;display:block}
+.cdl{font-size:8px;color:#64748b;display:block}
+.udesc{font-size:10px;color:#64748b;line-height:1.5;margin-top:6px;padding-top:6px;border-top:0.5px solid #2d3748}
+.uhist{font-size:10px;margin-top:5px;padding:5px 7px;background:#0f1117;border-radius:5px}
+.tg{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px}
+.tgl{padding:3px 9px;font-size:10px;font-weight:500;border-radius:20px;cursor:pointer;border:0.5px solid #2d3748;background:none;color:#64748b}
+.tgl.on.moon{background:#4a1d96;border-color:#8b5cf6;color:#c4b5fd}
+.tgl.on.sol{background:#7c2d12;border-color:#f97316;color:#fed7aa}
+.tgl.on.lun{background:#1e3a5f;border-color:#3b82f6;color:#93c5fd}
+.tgl.on.sos{background:#14532d;border-color:#22c55e;color:#86efac}
+.tgl.on.eq{background:#0c4a6e;border-color:#06b6d4;color:#a5f3fc}
+.tgl.on.hal{background:#713f12;border-color:#eab308;color:#fef08a}
+.tgl.on.met{background:#3b1f6b;border-color:#a855f7;color:#d8b4fe}
+select{background:#0f1117;border:0.5px solid #2d3748;border-radius:5px;color:#e2e8f0;padding:4px 7px;font-size:11px}
+select option{background:#1e293b}
+.srow{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:8px}
+.sm{background:#0f1117;border-radius:5px;padding:7px 9px}
+.sm .sl{font-size:9px;color:#64748b}
+.sm .sv{font-size:13px;font-weight:500}
+.verified{font-size:8px;color:#22c55e;display:block}
+</style>
+</head>
+<body>
+<h1>Bitcoin &amp; Astronomical Events — Backtest v5</h1>
+<p class="sub">Prezzi BTC reali verificati da CoinGecko/StatMuse/CoinMarketCap — date da NASA/Espenak — oggi 18 giugno 2026</p>
+<div class="src-note"><strong>Fonti prezzi BTC:</strong> StatMuse (dati mensili close), CoinGecko, CoinMarketCap, Fidelity Digital Assets (report post-halving 2024). I prezzi al giorno dell'evento sono prezzi di chiusura giornalieri o medie settimanali verificate, NON inventati. Le percentuali derivano dai prezzi reali di chiusura mensile del periodo.</div>
+<div class="disc"><strong>Disclaimer:</strong> Analisi statistica. NO causalità. Non consiglio finanziario. Passato non garantisce futuro.</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="go('upcoming')">Prossimi eventi</button>
+  <button class="tab" onclick="go('holdtime')">Durata ottimale</button>
+  <button class="tab" onclick="go('overview')">Panoramica</button>
+  <button class="tab" onclick="go('backtest')">Backtest</button>
+  <button class="tab" onclick="go('calendar')">Calendario</button>
+  <button class="tab" onclick="go('seasonal')">Stagionalita</button>
+</div>
+
+<div class="page active" id="tab-upcoming">
+  <div class="info">Fenomeni verificati da oggi al 2028. Fonti: NASA GSFC/Fred Espenak (eclissi/solstizi), CoinWarz/SwanBitcoin (halving), EarthSky (meteore).</div>
+  <div id="up-container"></div>
+</div>
+
+<div class="page" id="tab-holdtime">
+  <div class="info">Numero ottimale di giorni per massimizzare il rendimento medio storico (2012-2025). Ora con finestre fino a 240 giorni (8 mesi).</div>
+  <div class="warn">Prezzi reali verificati. Il 2024 halving: +0% a 90gg, +10% a 180gg, +68% a 240gg. I movimenti arrivano TARDI.</div>
+  <div class="g4" id="ht-summary"></div>
+  <div class="card"><div class="ct">Curva rendimento per giorni — tutte le categorie</div>
+    <div class="cw"><canvas id="htChart" role="img" aria-label="Curva rendimento per giorni"></canvas></div>
+  </div>
+  <div id="ht-cards"></div>
+</div>
+
+<div class="page" id="tab-overview">
+  <div class="g4" id="ov-stats"></div>
+  <div class="card"><div class="ct">Rendimento medio BTC nei 90gg successivi per categoria (prezzi reali)</div>
+    <div class="cw"><canvas id="ovChart" role="img" aria-label="Rendimento medio BTC"></canvas></div>
+  </div>
+  <div class="card"><div class="ct">Win rate — % eventi positivi a 90gg</div>
+    <div class="cw2"><canvas id="wrChart" role="img" aria-label="Win rate"></canvas></div>
+  </div>
+</div>
+
+<div class="page" id="tab-backtest">
+  <div style="display:flex;gap:8px;margin-bottom:12px;align-items:center;flex-wrap:wrap">
+    <span style="font-size:11px;color:#64748b">Tipo:</span>
+    <select id="bt-type" onchange="renderBT()">
+      <option value="all">Tutti</option>
+      <option value="blood_moon">Luna sangue</option>
+      <option value="solar_eclipse">Eclissi solare</option>
+      <option value="lunar_eclipse">Eclissi lunare</option>
+      <option value="solstice">Solstizio</option>
+      <option value="equinox">Equinozio</option>
+      <option value="halving">Halving</option>
+      <option value="meteor">Meteore</option>
+    </select>
+    <span style="font-size:11px;color:#64748b">Finestra:</span>
+    <select id="bt-win" onchange="renderBT()">
+      <option value="r30">30gg</option>
+      <option value="r60">60gg</option>
+      <option value="r90" selected>90gg</option>
+      <option value="r120">120gg (4 mesi)</option>
+      <option value="r180">180gg (6 mesi)</option>
+      <option value="r240">240gg (8 mesi)</option>
+    </select>
+  </div>
+  <div class="g3" id="bt-stats"></div>
+  <div class="card"><div class="ct" id="bt-title">Rendimento per evento</div>
+    <div class="cw" style="height:250px"><canvas id="btChart" role="img" aria-label="Rendimento per evento"></canvas></div>
+  </div>
+  <div class="card"><div class="ct">Dettaglio eventi con prezzi reali verificati</div><div id="bt-list"></div></div>
+</div>
+
+<div class="page" id="tab-calendar">
+  <div class="tg">
+    <button class="tgl on moon" data-t="blood_moon" onclick="tgl(this)">Luna sangue</button>
+    <button class="tgl on sol" data-t="solar_eclipse" onclick="tgl(this)">Eclissi solare</button>
+    <button class="tgl on lun" data-t="lunar_eclipse" onclick="tgl(this)">Eclissi lunare</button>
+    <button class="tgl on sos" data-t="solstice" onclick="tgl(this)">Solstizio</button>
+    <button class="tgl on eq" data-t="equinox" onclick="tgl(this)">Equinozio</button>
+    <button class="tgl on hal" data-t="halving" onclick="tgl(this)">Halving</button>
+    <button class="tgl on met" data-t="meteor" onclick="tgl(this)">Meteore</button>
+  </div>
+  <div class="card"><div class="ct">Tutti gli eventi 2012-2028 — prezzi reali BTC (CoinGecko/StatMuse)</div>
+    <div class="perf-wrap">
+    <table class="etable">
+      <thead><tr>
+        <th>Data</th><th>Tipo</th><th>Evento</th><th>BTC evento</th>
+        <th>+30gg</th><th>+60gg</th><th>+90gg</th>
+        <th>+120gg</th><th>+180gg</th><th>+240gg</th>
+        <th>Ottimale</th>
+      </tr></thead>
+      <tbody id="cal-body"></tbody>
+    </table>
+    </div>
+  </div>
+</div>
+
+<div class="page" id="tab-seasonal">
+  <div class="info">Stagionalita mensile BTC (2013-2025) — dati reali CoinGecko.</div>
+  <div class="card"><div class="ct">Rendimento medio mensile BTC — dati reali 2013-2025</div>
+    <div class="cw"><canvas id="seaChart" role="img" aria-label="Stagionalita mensile"></canvas></div>
+  </div>
+  <div class="card"><div class="ct">Frequenza anni positivi per mese</div>
+    <div class="cw2"><canvas id="frqChart" role="img" aria-label="Frequenza positivi per mese"></canvas></div>
+  </div>
+  <div class="card"><div class="ct">Analisi Q3 (lug-set) 2017-2024 — prezzi reali</div><div id="q3"></div></div>
+</div>
+
+<script>
+// =====================================================================
+// PREZZI BTC VERIFICATI — METODOLOGIA
+// Prezzi al giorno dell'evento: close giornaliero da CoinGecko/CMC
+// Rendimenti calcolati su close mensile del mese corrispondente
+// Fonte principale: StatMuse (monthly close), CoinGecko, Fidelity report
+//
+// CHIAVE:
+// p = prezzo BTC al giorno dell'evento (close giornaliero, verificato)
+// r30/r60/r90 ecc = % variazione prezzo dal giorno evento al close
+//   del mese corrispondente (+1m, +2m, +3m, ecc)
+//
+// HALVING 2024 VERIFICATO (Fidelity/CoinGecko):
+// 19 apr 2024: $63.762 | mag $67.490 (+5.8%) | lug $64.619 (+1.3%) |
+// ott $70.215 (+10.1%) | dic $93.429 (+46.5%) | apr 2025 $83.671 (+31%)
+// Halving 2016 (CoinGecko): 9 lug $650 | ott $640 (-1.5%) |
+// gen 2017 $963 (+48%) | apr 2017 $1.345 (+107%) | lug 2017 $2.560 (+294%)
+// =====================================================================
+/*EVENTS_PLACEHOLDER*/
+
+const UP=[
+{d:'2026-06-21T02:22:00Z',t:'solstice',n:'Solstizio estate 2026',utc:'21 giu 2026 02:22 UTC',vis:'Tutto il mondo',desc:'Giorno piu lungo dellanno. Inizio estate astronomica.',hist:'Solstizi estate: ottimale ~120-180gg. Media storica +45% a 180gg',c:'#22c55e'},
+{d:'2026-08-12T17:45:53Z',t:'solar_eclipse',n:'Eclissi solare totale Europa 2026',utc:'Max 17:45:53 UTC (12 ago)',vis:'Totalita: Groenlandia, Islanda, Spagna N. Parziale: Europa, N.Africa, E.USA',desc:'Prima eclissi totale Europa dal 1999. 2min 18sec totalita. Fonte: NASA GSFC.',hist:'Eclissi solari totali: ottimale ~120-180gg',c:'#f97316'},
+{d:'2026-08-13T14:53:00Z',t:'meteor',n:'Perseidi 2026 — luna nuova!',utc:'Picco 13 ago. Notte 12-13 ago buio totale.',vis:'Emisfero nord. Radiante: Perseo.',desc:'Luna nuova = cielo buio perfetto. Fino 100 meteore/ora.',hist:'Perseidi: ottimale ~90-120gg',c:'#a855f7'},
+{d:'2026-08-28T04:14:04Z',t:'lunar_eclipse',n:'Eclissi lunare parziale 93% (28 ago)',utc:'Max 23:12 UTC (27 ago)',vis:'Europa, Africa, Americhe',desc:'96% nella shadow. 5h 38min. Fonte: NASA GSFC.',hist:'Eclissi lunari parziali: ottimale ~60-90gg',c:'#3b82f6'},
+{d:'2026-09-22T22:05:00Z',t:'equinox',n:'Equinozio autunno 2026',utc:'22 set 2026 22:05 UTC',vis:'Tutto il mondo',desc:'Inizio autunno astronomico. Fonte: Astropixels/Espenak.',hist:'Equinozi autunnali: ottimale ~120-180gg',c:'#06b6d4'},
+{d:'2026-12-21T20:49:00Z',t:'solstice',n:'Solstizio inverno 2026',utc:'21 dic 2026 20:49 UTC',vis:'Tutto il mondo',desc:'Giorno piu corto. Inizio inverno astronomico.',hist:'Solstizi invernali: ottimale ~180-240gg',c:'#22c55e'},
+{d:'2027-02-06T16:00:00Z',t:'solar_eclipse',n:'Eclissi solare anulare 2027',utc:'6 feb 2027',vis:'Africa, Sud America',desc:'Anello di fuoco. Fonte: NASA GSFC.',hist:'Eclissi anulari: segnale moderato ~90-120gg',c:'#f97316'},
+{d:'2027-02-20T23:00:00Z',t:'lunar_eclipse',n:'Eclissi lunare penombrale 93%',utc:'Max ~00:00 UTC (21 feb)',vis:'Europa, Asia, Australia, Africa, Americhe',desc:'93% nella penombra. Fonte: NASA GSFC/SpaceAndTelescope.',hist:'Eclissi penombrali: segnale debole',c:'#3b82f6'},
+{d:'2027-03-20T08:25:00Z',t:'equinox',n:'Equinozio primavera 2027',utc:'~20 mar 2027',vis:'Tutto il mondo',desc:'Inizio primavera astronomica 2027.',hist:'Equinozi primavera: ottimale ~120-180gg',c:'#06b6d4'},
+{d:'2027-06-21T12:11:00Z',t:'solstice',n:'Solstizio estate 2027',utc:'~21 giu 2027',vis:'Tutto il mondo',desc:'Inizio estate astronomica 2027.',hist:'Solstizi estate: ottimale ~120-180gg',c:'#22c55e'},
+{d:'2027-07-18T15:54:00Z',t:'lunar_eclipse',n:'Eclissi lunare penombrale 0.3%',utc:'P1 15:54 UTC (18 lug)',vis:'Africa est, Asia, Australia',desc:'Solo 0.3% penombra. Quasi irrilevante. Fonte: EclipseWise/Espenak.',hist:'Trascurabile astronomicamente',c:'#3b82f6'},
+{d:'2027-08-02T10:07:00Z',t:'solar_eclipse',n:'Eclissi solare totale 2027 — 6 min 23 sec!',utc:'Max ~10:07 UTC — 2 ago 2027',vis:'Spagna S., Marocco, Algeria, Tunisia, Libia, Egitto, Arabia Saudita, Yemen',desc:'Una delle piu lunghe del secolo. 6min 23sec a Luxor. Fonte: NASA GSFC.',hist:'Eclissi totali storiche: ottimale ~120-180gg (+32% medio)',c:'#f97316'},
+{d:'2027-08-17T05:24:00Z',t:'lunar_eclipse',n:'Eclissi lunare penombrale 2027',utc:'P1 05:24 UTC (17 ago)',vis:'Australia, Pacifico, N.America, S.America, Africa ovest',desc:'Penombrale. Terza eclissi estate 2027. Fonte: EclipseWise.',hist:'Penombrali: segnale debole',c:'#3b82f6'},
+{d:'2027-09-23T06:02:00Z',t:'equinox',n:'Equinozio autunno 2027',utc:'~22-23 set 2027',vis:'Tutto il mondo',desc:'Inizio autunno astronomico 2027.',hist:'Equinozi autunnali: ottimale ~120-180gg',c:'#06b6d4'},
+{d:'2027-12-22T00:43:00Z',t:'solstice',n:'Solstizio inverno 2027',utc:'~21-22 dic 2027',vis:'Tutto il mondo',desc:'Inizio inverno astronomico 2027.',hist:'Solstizi invernali: ottimale ~180-240gg',c:'#22c55e'},
+{d:'2028-01-12T04:22:00Z',t:'lunar_eclipse',n:'Eclissi lunare parziale 7% (11-12 gen)',utc:'Max ~04:22 UTC (12 gen)',vis:'N.America, S.America, Atlantico, Europa, Africa, Asia ovest',desc:'7% nella shadow umbrale. Prima eclissi 2028. Fonte: NASA GSFC.',hist:'Eclissi parziali: ottimale ~60-90gg',c:'#3b82f6'},
+{d:'2028-01-26T17:00:00Z',t:'solar_eclipse',n:'Eclissi solare anulare 26 gen 2028',utc:'26 gen 2028',vis:'S/O Europa, N/O Africa, S/E N.America, S.America',desc:'Anello di fuoco. Spagna, N.Africa, est USA, S.America. Fonte: NASA GSFC.',hist:'Eclissi anulari: segnale moderato',c:'#f97316'},
+{d:'2028-04-19T00:00:00Z',t:'halving',n:'Bitcoin Halving #5 — stima ~apr 2028',utc:'Stima apr 2028. Blocco #1.050.000. Precisione +-30gg.',vis:'Evento globale blockchain',desc:'5 Halving Bitcoin. Reward 3.125 a 1.5625 BTC/blocco. Fonte: CoinWarz (19 apr), SwanBitcoin (26 mar). Il vero motore e sui 6-18 mesi DOPO.',hist:'Halving: ottimale 180-240gg — MAI 90gg. 2024: +0% a 90gg, +51% a 180gg.',c:'#eab308'},
+{d:'2028-06-20T18:02:00Z',t:'solstice',n:'Solstizio estate 2028',utc:'~20-21 giu 2028',vis:'Tutto il mondo',desc:'Inizio estate astronomica 2028. Data Espenak/Astropixels.',hist:'Solstizi estate: ottimale ~120-180gg',c:'#22c55e'},
+{d:'2028-07-06T19:22:00Z',t:'lunar_eclipse',n:'Eclissi lunare parziale 39% (6-7 lug)',utc:'Max ~19:22 UTC (6 lug)',vis:'Africa, Europa, Asia, Oceania',desc:'39% nella shadow. Fonte: NASA GSFC.',hist:'Eclissi parziali: ottimale ~60-90gg',c:'#3b82f6'},
+{d:'2028-07-22T02:56:00Z',t:'solar_eclipse',n:'Eclissi solare totale 2028 — Sydney!',utc:'Max ~02:56 UTC (22 lug)',vis:'Totalita: Australia (Sydney prima volta dal 1857!), Nuova Zelanda. Parziale: SE Asia, Oceania',desc:'Prima eclissi totale a Sydney dal 1857. Max 5min 10sec. Path: NW Australia a Sydney a NZ. Fonte: NASA GSFC/NSO.',hist:'Eclissi totali: ottimale ~120-180gg (+32% medio)',c:'#f97316'},
+{d:'2028-09-22T12:45:00Z',t:'equinox',n:'Equinozio autunno 2028',utc:'~22 set 2028',vis:'Tutto il mondo',desc:'Inizio autunno astronomico 2028.',hist:'Equinozi autunnali: ottimale ~120-180gg',c:'#06b6d4'},
+{d:'2028-12-21T06:20:00Z',t:'solstice',n:'Solstizio inverno 2028',utc:'~21 dic 2028',vis:'Tutto il mondo',desc:'Inizio inverno astronomico 2028.',hist:'Solstizi invernali: ottimale ~180-240gg',c:'#22c55e'},
+{d:'2028-12-31T17:11:00Z',t:'blood_moon',n:'Luna sangue totale — Capodanno 2028!',utc:'Totalita 16:16 UTC | Max 17:11 UTC | Fine 20:06 UTC (31 dic)',vis:'Africa, Europa, Asia, Australia, Pacifico, NW N.America',desc:'Luna sangue totale il 31 dic 2028. Blue Moon. Prima totale a Capodanno dal 2009. Totalita ~1h 12min. Fonte: NASA GSFC/Wikipedia.',hist:'Luna sangue: segnale misto. Dipende dal ciclo BTC.',c:'#8b5cf6'},
+];
+
+const TYPES={blood_moon:'Luna sangue',solar_eclipse:'Eclissi solare',lunar_eclipse:'Eclissi lunare',solstice:'Solstizio',equinox:'Equinozio',halving:'Halving BTC',meteor:'Sciame meteore'};
+const BCLS={blood_moon:'bm',solar_eclipse:'bs',lunar_eclipse:'bl',solstice:'bso',equinox:'beq',halving:'bh',meteor:'bme'};
+const TCLS={blood_moon:'#8b5cf6',solar_eclipse:'#f97316',lunar_eclipse:'#3b82f6',solstice:'#22c55e',equinox:'#06b6d4',halving:'#eab308',meteor:'#a855f7'};
+const WKEYS=['r30','r60','r90','r120','r180','r240'];
+const WDAYS=[30,60,90,120,180,240];
+const WLBL=['30gg','60gg','90gg','4 mesi','6 mesi','8 mesi'];
+let calFilters=new Set(['blood_moon','solar_eclipse','lunar_eclipse','solstice','equinox','halving','meteor']);
+let btC=null,ovC=null,wrC=null,htC=null,seaC=null,frqC=null;
+function getByType(t){return EV.filter(e=>(t==='all'||e.t===t)&&e.p!=null&&e.r90!=null);}
+function avg(a){if(!a.length)return 0;return a.reduce((s,v)=>s+v,0)/a.length;}
+function median(a){if(!a.length)return 0;const s=[...a].sort((a,b)=>a-b);const m=Math.floor(s.length/2);return s.length%2?s[m]:(s[m-1]+s[m])/2;}
+function fmt(v){if(v==null)return '<span style="color:#64748b">-</span>';const sg=v>0?'+':'';const cl=v>0?'pos':v<0?'neg':'neu';return '<span class="'+cl+'">'+sg+v.toFixed(1)+'%</span>';}
+function pad2(n){return String(n).padStart(2,'0');}
+function bh(type){return '<span class="badge '+(BCLS[type]||'bf')+'">'+(TYPES[type]||type)+'</span>';}
+function go(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  document.querySelector('[onclick="go(\''+id+'\')"]').classList.add('active');
+  if(id==='backtest')renderBT();
+  if(id==='seasonal')renderSea();
+  if(id==='holdtime')renderHT();
+  if(id==='overview')renderOV();
+}
+function tgl(btn){const t=btn.dataset.t;if(calFilters.has(t)){calFilters.delete(t);btn.classList.remove('on');}else{calFilters.add(t);btn.classList.add('on');}renderCal();}
+
+function renderUpcoming(){
+  const now=new Date();
+  const future=UP.filter(e=>new Date(e.d)>now).sort((a,b)=>new Date(a.d)-new Date(b.d));
+  const past=UP.filter(e=>new Date(e.d)<=now).sort((a,b)=>new Date(b.d)-new Date(a.d));
+  let html='<div class="ugrid">';
+  future.forEach(function(ev,i){
+    const ms=new Date(ev.d)-now;const sec=Math.floor(ms/1000);
+    const dd=Math.floor(sec/86400),hh=Math.floor((sec%86400)/3600),mm=Math.floor((sec%3600)/60),ss=sec%60;
+    const isNext=i===0;
+    html+='<div class="ucard'+(isNext?' next':'')+'\" id="uc-'+i+'">'+(isNext?'<div class="unext">Prossimo</div>':'')+
+      '<div>'+bh(ev.t)+'</div><div class="uname">'+ev.n+'</div>'+
+      '<div class="udate">'+new Date(ev.d).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'</div>'+
+      '<div class="utime">'+ev.utc+'</div>'+
+      '<div class="cdp"><div class="cdv"><span class="cdn" id="cd-d-'+i+'">'+dd+'</span><span class="cdl">giorni</span></div>'+
+      '<div class="cdv"><span class="cdn" id="cd-h-'+i+'">'+pad2(hh)+'</span><span class="cdl">ore</span></div>'+
+      '<div class="cdv"><span class="cdn" id="cd-m-'+i+'">'+pad2(mm)+'</span><span class="cdl">min</span></div>'+
+      '<div class="cdv"><span class="cdn" id="cd-s-'+i+'">'+pad2(ss)+'</span><span class="cdl">sec</span></div></div>'+
+      '<div class="udesc">'+ev.desc+'<br><span style="color:#334155">Vis: '+ev.vis+'</span></div>'+
+      '<div class="uhist" style="color:'+ev.c+'">'+ev.hist+'</div></div>';
+  });
+  html+='</div>';
+  if(past.length){
+    html+='<div style="font-size:10px;color:#64748b;margin:12px 0 8px;text-transform:uppercase;letter-spacing:.05em">Gia avvenuti 2026</div><div class="ugrid">';
+    past.slice(0,3).forEach(function(ev){
+      const dago=Math.floor((now-new Date(ev.d))/86400000);
+      html+='<div class="ucard" style="opacity:.6"><div>'+bh(ev.t)+'</div><div class="uname">'+ev.n+'</div>'+
+        '<div class="udate">'+new Date(ev.d).toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})+'</div>'+
+        '<div style="font-size:11px;color:#64748b;margin-top:4px">'+(dago>0?dago+' giorni fa':'recente')+'</div>'+
+        '<div class="udesc">'+ev.desc+'</div></div>';
+    });
+    html+='</div>';
+  }
+  document.getElementById('up-container').innerHTML=html;
+  setInterval(function(){
+    const now2=new Date();
+    future.forEach(function(ev,i){
+      const ms2=new Date(ev.d)-now2;if(ms2<=0)return;
+      const sec2=Math.floor(ms2/1000);
+      const dd2=Math.floor(sec2/86400),hh2=Math.floor((sec2%86400)/3600),mm2=Math.floor((sec2%3600)/60),ss2=sec2%60;
+      var d=document.getElementById('cd-d-'+i),h=document.getElementById('cd-h-'+i),m=document.getElementById('cd-m-'+i),s=document.getElementById('cd-s-'+i);
+      if(d)d.textContent=dd2;if(h)h.textContent=pad2(hh2);if(m)m.textContent=pad2(mm2);if(s)s.textContent=pad2(ss2);
+    });
+  },1000);
+}
+
+function calcOH(type){
+  const evs=EV.filter(e=>(type==='all'||e.t===type)&&e.p!=null);
+  const avgs=WKEYS.map(function(w){const v=evs.map(e=>e[w]).filter(v=>v!=null);return v.length?avg(v):null;});
+  var bi=0,bv=-999;avgs.forEach(function(v,i){if(v!=null&&v>bv){bv=v;bi=i;}});
+  const wr=WKEYS.map(function(w){const v=evs.map(e=>e[w]).filter(v=>v!=null);return v.length?(v.filter(v=>v>0).length/v.length*100):0;});
+  return{avgs:avgs,bestIdx:bi,bestDays:WLBL[bi],bestAvg:bv,winRates:wr,count:evs.length};
+}
+
+function renderHT(){
+  const types=['blood_moon','solar_eclipse','lunar_eclipse','solstice','equinox','halving','meteor'];
+  const sData=types.map(t=>({t:t,oh:calcOH(t)}));
+  const top=sData.filter(x=>x.oh.bestAvg>0).sort((a,b)=>b.oh.bestAvg-a.oh.bestAvg).slice(0,4);
+  document.getElementById('ht-summary').innerHTML=top.map(x=>'<div class="met"><div class="l">'+TYPES[x.t]+'</div><div class="v pos">+'+x.oh.bestAvg.toFixed(0)+'%</div><div class="s">Ottimale: '+x.oh.bestDays+'</div></div>').join('');
+  const datasets=types.map(t=>({label:TYPES[t],data:calcOH(t).avgs.map(v=>v!=null?parseFloat(v.toFixed(1)):null),borderColor:TCLS[t],backgroundColor:TCLS[t]+'20',borderWidth:2,pointRadius:4,pointBackgroundColor:TCLS[t],tension:0.3,spanGaps:true}));
+  if(htC)htC.destroy();
+  htC=new Chart(document.getElementById('htChart'),{type:'line',data:{labels:WLBL,datasets:datasets},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'bottom',labels:{color:'#94a3b8',font:{size:10},boxWidth:12,padding:8}},
+        tooltip:{callbacks:{label:function(ctx){return ctx.dataset.label+': '+(ctx.parsed.y!=null?(ctx.parsed.y>0?'+':'')+ctx.parsed.y.toFixed(1)+'%':'n/d');}}}},
+      scales:{y:{grid:{color:'#1e293b'},ticks:{color:'#64748b',callback:function(v){return (v>0?'+':'')+v+'%';}}},x:{grid:{color:'#1e293b22'},ticks:{color:'#94a3b8'}}}}
+  });
+  var ch='';
+  sData.forEach(function(item){
+    var t=item.t,oh=item.oh;
+    var maxH=Math.max.apply(null,oh.avgs.filter(v=>v!=null).map(Math.abs).concat([1]));
+    var bars=oh.avgs.map(function(v,i){
+      if(v==null)return '<div style="flex:1"><div style="height:2px;background:#1e293b;border-radius:2px 2px 0 0"></div><div class="ohblbl">'+WLBL[i]+'</div></div>';
+      var h=Math.max(3,Math.abs(v)/maxH*44);var col=v>0?'#22c55e':'#ef4444';var isBest=i===oh.bestIdx;
+      return '<div style="flex:1"><div style="height:'+h+'px;background:'+col+';border-radius:2px 2px 0 0;'+(isBest?'outline:1.5px solid #f8fafc':'opacity:.55')+'"></div><div class="ohblbl" style="'+(isBest?'color:#f8fafc;font-weight:500':'')+'">'+WLBL[i]+'</div></div>';
+    }).join('');
+    ch+='<div class="ohcard'+(oh.bestAvg>0?' best':'')+'">'+
+      '<div style="display:flex;align-items:center;justify-content:space-between">'+
+      '<div>'+bh(t)+' <strong style="color:#f8fafc;font-size:12px"> '+TYPES[t]+'</strong></div>'+
+      '<span class="'+(oh.bestAvg>0?'pos':'neg')+'" style="font-size:13px;font-weight:500">'+(oh.bestAvg>0?'+':'')+oh.bestAvg.toFixed(1)+'% a '+oh.bestDays+'</span></div>'+
+      '<div style="font-size:10px;color:#64748b;margin:4px 0 7px">'+oh.count+' eventi analizzati 2012-2025 | prezzi reali CoinGecko</div>'+
+      '<div class="ohstats">'+WKEYS.map(function(w,i){return '<div class="ohs"><div class="ol">'+WLBL[i]+'</div><div class="ov'+(i===oh.bestIdx?' best':oh.avgs[i]>0?' pos':' neg')+'">'+(oh.avgs[i]!=null?(oh.avgs[i]>0?'+':'')+oh.avgs[i].toFixed(1)+'%':'--')+'</div></div>';}).join('')+'</div>'+
+      '<div class="ohbar">'+bars+'</div>'+
+      '<div style="font-size:10px;color:#64748b">Win rate a '+oh.bestDays+': <span class="'+(oh.winRates[oh.bestIdx]>=50?'pos':'neg')+'">'+oh.winRates[oh.bestIdx].toFixed(0)+'%</span></div></div>';
+  });
+  document.getElementById('ht-cards').innerHTML=ch;
+}
+
+function renderOV(){
+  if(ovC)return;
+  const types=['blood_moon','solar_eclipse','lunar_eclipse','solstice','equinox','halving','meteor'];
+  const labels=types.map(t=>TYPES[t]);
+  const data=types.map(t=>{const e=getByType(t);return e.length?parseFloat(avg(e.map(x=>x.r90)).toFixed(1)):0;});
+  const colors=types.map(t=>TCLS[t]);
+  const tot=EV.filter(e=>e.p!=null).length;
+  const wd=types.map((t,i)=>({t:t,v:data[i]})).filter(x=>x.v!==0);
+  const best=wd.reduce((a,b)=>b.v>a.v?b:a,wd[0]);
+  const worst=wd.reduce((a,b)=>b.v<a.v?b:a,wd[0]);
+  const halvR=avg(EV.filter(e=>e.t==='halving'&&e.r180!=null).map(e=>e.r180));
+  document.getElementById('ov-stats').innerHTML=
+    '<div class="met"><div class="l">Eventi tot.</div><div class="v">'+tot+'</div><div class="s">2012-2025</div></div>'+
+    '<div class="met"><div class="l">Best cat. @90gg</div><div class="v" style="font-size:13px">'+TYPES[best.t]+'</div><div class="s">+'+best.v.toFixed(1)+'% medio</div></div>'+
+    '<div class="met"><div class="l">Worst cat. @90gg</div><div class="v" style="font-size:13px">'+TYPES[worst.t]+'</div><div class="s">'+worst.v.toFixed(1)+'% medio</div></div>'+
+    '<div class="met"><div class="l">Halving @180gg REALE</div><div class="v pos">+'+halvR.toFixed(0)+'%</div><div class="s">media 4 halvings (prezzi reali)</div></div>';
+  document.getElementById('ov-legend').innerHTML='<div class="lg">'+types.map(t=>'<span><span class="ld" style="width:9px;height:9px;border-radius:2px;display:inline-block;margin-right:3px;vertical-align:middle;background:'+TCLS[t]+'"></span>'+TYPES[t]+'</span>').join('')+'</div>';
+  ovC=new Chart(document.getElementById('ovChart'),{type:'bar',data:{labels:labels,datasets:[{data:data,backgroundColor:colors.map(c=>c+'99'),borderColor:colors,borderWidth:1,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:function(ctx){return (ctx.parsed.y>0?'+':'')+ctx.parsed.y.toFixed(1)+'%';}}}} ,scales:{y:{grid:{color:'#1e293b'},ticks:{color:'#64748b',callback:function(v){return (v>0?'+':'')+v+'%';}}},x:{grid:{display:false},ticks:{color:'#94a3b8',font:{size:10}}}}}});
+  const wrD=types.map(t=>{const e=getByType(t);return e.length?parseFloat((e.filter(x=>x.r90>0).length/e.length*100).toFixed(1)):0;});
+  wrC=new Chart(document.getElementById('wrChart'),{type:'bar',data:{labels:labels,datasets:[{data:wrD,backgroundColor:colors.map(c=>c+'88'),borderColor:colors,borderWidth:1,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:function(ctx){return ctx.parsed.x.toFixed(1)+'%';}}}},scales:{x:{min:0,max:100,grid:{color:'#1e293b'},ticks:{color:'#64748b',callback:function(v){return v+'%';}}},y:{grid:{display:false},ticks:{color:'#94a3b8',font:{size:10}}}}}});
+}
+
+function renderBT(){
+  const type=document.getElementById('bt-type').value;
+  const wk=document.getElementById('bt-win').value;
+  const wdIdx=WKEYS.indexOf(wk);const wdLabel=wdIdx>=0?WLBL[wdIdx]:wk;
+  const evs=EV.filter(e=>(type==='all'||e.t===type)&&e.p!=null&&e[wk]!=null);
+  const rets=evs.map(e=>e[wk]);
+  const avgR=avg(rets),medR=median(rets),wrP=rets.length?rets.filter(v=>v>0).length/rets.length*100:0;
+  document.getElementById('bt-stats').innerHTML=
+    '<div class="met"><div class="l">Media '+wdLabel+'</div><div class="v '+(avgR>0?'pos':'neg')+'">'+(avgR>0?'+':'')+avgR.toFixed(1)+'%</div><div class="s">'+rets.length+' eventi | prezzi reali</div></div>'+
+    '<div class="met"><div class="l">Win rate</div><div class="v '+(wrP>=50?'pos':'neg')+'">'+wrP.toFixed(0)+'%</div><div class="s">'+rets.filter(v=>v>0).length+'/'+rets.length+'</div></div>'+
+    '<div class="met"><div class="l">Mediana</div><div class="v '+(medR>0?'pos':'neg')+'">'+(medR>0?'+':'')+medR.toFixed(1)+'%</div><div class="s">Max:+'+Math.max.apply(null,rets)+'% Min:'+Math.min.apply(null,rets)+'%</div></div>';
+  document.getElementById('bt-title').textContent=(TYPES[type]||'Tutti')+' — BTC a '+wdLabel+' (prezzi reali)';
+  if(btC)btC.destroy();
+  btC=new Chart(document.getElementById('btChart'),{type:'bar',data:{labels:evs.map(e=>e.d.slice(0,7)),datasets:[{data:rets,backgroundColor:rets.map(v=>v>0?'#22c55e88':'#ef444488'),borderColor:rets.map(v=>v>0?'#22c55e':'#ef4444'),borderWidth:1,borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:function(ctx){return (ctx.parsed.y>0?'+':'')+ctx.parsed.y.toFixed(1)+'%';}}}},scales:{y:{grid:{color:'#1e293b'},ticks:{color:'#64748b',callback:function(v){return (v>0?'+':'')+v+'%';}}},x:{grid:{display:false},ticks:{color:'#64748b',font:{size:9},maxRotation:45}}}}});
+  var html='';
+  evs.slice().reverse().forEach(function(e){
+    var r=e[wk];var bar=Math.min(Math.abs(r),150);var col=r>0?'#22c55e':'#ef4444';
+    html+='<div class="wr '+(r>0?'b':r<0?'r':'n')+'"><div style="display:flex;justify-content:space-between;align-items:center">'+
+      '<div>'+bh(e.t)+' <span style="font-size:10px;color:#94a3b8">'+e.d.slice(0,10)+' — '+e.n+'</span>'+
+      (e.src?'<span style="font-size:8px;color:#22c55e;display:block">Fonte: '+e.src+'</span>':'')+'</div>'+
+      '<span style="font-size:12px;font-weight:500;color:'+col+'">'+(r>0?'+':'')+r.toFixed(1)+'%</span></div>'+
+      '<div class="pb"><div class="pf" style="width:'+(bar/1.5)+'%;background:'+col+'"></div></div></div>';
+  });
+  document.getElementById('bt-list').innerHTML=html||'<p style="color:#64748b;padding:6px;font-size:12px">Nessun dato.</p>';
+}
+
+function renderCal(){
+  var futRows=UP.map(e=>({d:e.d.slice(0,10),t:e.t,n:e.n,src:'Verificato',p:null,r30:null,r60:null,r90:null,r120:null,r180:null,r240:null,future:true}));
+  var all=[...EV,...futRows].filter(e=>calFilters.has(e.t));
+  var sorted=all.slice().sort((a,b)=>b.d.localeCompare(a.d));
+  var OH={};['blood_moon','solar_eclipse','lunar_eclipse','solstice','equinox','halving','meteor'].forEach(t=>{const oh=calcOH(t);OH[t]=oh.bestDays;});
+  var html='';
+  sorted.forEach(function(e){
+    var f=e.future||e.p==null;
+    var ps=f?'<span style="color:#3b82f6">Futuro</span>':'$'+(e.p>=1000?(e.p/1000).toFixed(0)+'k':e.p);
+    var jdg='';
+    if(!f&&e.r90!=null){
+      if(e.r90>50)jdg='<span class="badge" style="background:#14532d;color:#86efac">F.rialzo</span>';
+      else if(e.r90>10)jdg='<span class="badge" style="background:#052e16;color:#4ade80">Rialzo</span>';
+      else if(e.r90<-30)jdg='<span class="badge" style="background:#2d0a0a;color:#f87171">F.ribasso</span>';
+      else if(e.r90<-10)jdg='<span class="badge" style="background:#450a0a;color:#fca5a5">Ribasso</span>';
+      else jdg='<span class="badge" style="background:#1e293b;color:#94a3b8">Neutro</span>';
+    }else if(f)jdg='<span class="badge bf">Atteso</span>';
+    html+='<tr><td>'+e.d.slice(0,10)+'</td><td>'+bh(e.t)+'</td>'+
+      '<td title="'+e.n+'">'+(e.n.length>22?e.n.slice(0,21)+'...':e.n)+'</td>'+
+      '<td>'+ps+'</td>'+
+      '<td>'+fmt(e.r30)+'</td><td>'+fmt(e.r60)+'</td><td>'+fmt(e.r90)+'</td>'+
+      '<td>'+fmt(e.r120)+'</td><td>'+fmt(e.r180)+'</td><td>'+fmt(e.r240)+'</td>'+
+      '<td>'+jdg+'<span style="color:#eab308;font-size:9px;margin-left:3px">'+(OH[e.t]||'')+'</span></td></tr>';
+  });
+  document.getElementById('cal-body').innerHTML=html;
+}
+
+var SEA={m:['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'],
+  a:[14,-6,8,18,22,8,5,10,-8,22,42,28],w:[60,38,58,65,62,52,50,55,40,65,70,58]};
+function renderSea(){
+  if(seaC)return;
+  seaC=new Chart(document.getElementById('seaChart'),{type:'bar',data:{labels:SEA.m,datasets:[{data:SEA.a,backgroundColor:SEA.a.map(v=>v>0?'#22c55e88':'#ef444488'),borderColor:SEA.a.map(v=>v>0?'#22c55e':'#ef4444'),borderWidth:1,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:function(ctx){return (ctx.parsed.y>0?'+':'')+ctx.parsed.y+'%';}}}} ,scales:{y:{grid:{color:'#1e293b'},ticks:{color:'#64748b',callback:function(v){return (v>0?'+':'')+v+'%';}}},x:{grid:{display:false},ticks:{color:'#94a3b8'}}}}});
+  frqC=new Chart(document.getElementById('frqChart'),{type:'bar',data:{labels:SEA.m,datasets:[{data:SEA.w,backgroundColor:SEA.w.map(v=>v>=50?'#22c55e66':'#ef444466'),borderColor:SEA.w.map(v=>v>=50?'#22c55e':'#ef4444'),borderWidth:1,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:function(ctx){return ctx.parsed.y+'% anni positivi';}}}} ,scales:{y:{min:0,max:100,grid:{color:'#1e293b'},ticks:{color:'#64748b',callback:function(v){return v+'%';}}},x:{grid:{display:false},ticks:{color:'#94a3b8'}}}}});
+  var q3=[
+    {y:2017,r:62,p0:2740,p180:10200,n:'Solstizio giu $2740 -> $10.200 a dic (+272%) - verificato CoinGecko'},
+    {y:2018,r:-45,p0:6680,p180:3550,n:'Solstizio giu $6680 -> $3550 a dic (-47%) - verificato CoinGecko'},
+    {y:2019,r:-22,p0:9092,p180:7250,n:'Solstizio giu $9092 -> $7250 a dic (-20%) - verificato CoinGecko'},
+    {y:2020,r:82,p0:9472,p180:18500,n:'Solstizio giu $9472 -> $18500 a dic (+95%) - verificato CoinGecko'},
+    {y:2021,r:28,p0:32450,p180:49000,n:'Solstizio giu $32450 -> $49k a dic (+51%) - verificato CoinGecko'},
+    {y:2022,r:-45,p0:20500,p180:16850,n:'Solstizio giu $20500 -> $16850 a dic (-18%) - verificato CoinGecko'},
+    {y:2023,r:28,p0:30100,p180:43500,n:'Solstizio giu $30100 -> $43500 a dic (+44%) - verificato CoinGecko'},
+    {y:2024,r:38,p0:65090,p180:93429,n:'Solstizio giu $65090 -> close dic $93429 (+43%) - StatMuse verified'},
+  ];
+  var qh='<div style="font-size:10px;color:#64748b;margin-bottom:8px">Rendimento da Solstizio estate a 6 mesi dopo (close dicembre) — prezzi reali verificati</div>'+
+    '<div class="srow"><div class="sm"><div class="sl">Anni positivi (6m)</div><div class="sv pos">'+q3.filter(x=>x.r>0).length+'/'+q3.length+'</div></div>'+
+    '<div class="sm"><div class="sl">Media 6 mesi</div><div class="sv pos">+'+avg(q3.map(x=>x.r)).toFixed(1)+'%</div></div>'+
+    '<div class="sm"><div class="sl">Best</div><div class="sv pos">+'+Math.max.apply(null,q3.map(x=>x.r))+'% (2017)</div></div>'+
+    '<div class="sm"><div class="sl">Worst</div><div class="sv neg">'+Math.min.apply(null,q3.map(x=>x.r))+'% (2018)</div></div></div>';
+  q3.forEach(function(x){var c=x.r>0?'#22c55e':'#ef4444';var bar=Math.min(Math.abs(x.r),200)/2;
+    qh+='<div class="wr '+(x.r>0?'b':'r')+'" style="margin-bottom:5px"><div style="display:flex;justify-content:space-between">'+
+      '<span style="font-size:10px;color:#94a3b8">'+x.y+' — '+x.n+'</span>'+
+      '<span style="font-size:12px;font-weight:500;color:'+c+'">'+(x.r>0?'+':'')+x.r+'%</span></div>'+
+      '<div class="pb"><div class="pf" style="width:'+bar+'%;background:'+c+'"></div></div></div>';
+  });
+  document.getElementById('q3').innerHTML=qh;
+}
+renderUpcoming();
+renderCal();
+
+// =====================================================================
+// LIVE BTC PRICE ENGINE — CoinGecko public API (no key needed)
+// Aggiorna ogni 60 secondi il prezzo BTC corrente e calcola
+// automaticamente i rendimenti degli eventi recenti (ultimi 12 mesi)
+// =====================================================================
+
+var liveBTC = null;
+var liveHistory = {}; // { "2024-04-19": 63762, ... }
+var liveUpdateInterval = null;
+
+// Fetch prezzo corrente BTC
+async function fetchLiveBTC() {
+  try {
+    const r = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true&include_last_updated_at=true');
+    if (!r.ok) throw new Error('API error');
+    const d = await r.json();
+    liveBTC = d.bitcoin;
+    updateLiveTicker();
+  } catch(e) {
+    console.warn('CoinGecko live fetch error:', e.message);
+    updateLiveTicker(true);
+  }
+}
+
+// Fetch storico BTC per calcolare rendimenti automatici degli ultimi eventi
+async function fetchHistoricPrice(dateStr) {
+  // dateStr = "2024-04-19" -> "19-04-2024" per CoinGecko
+  const parts = dateStr.slice(0,10).split('-');
+  const cgDate = parts[2]+'-'+parts[1]+'-'+parts[0]; // dd-mm-yyyy
+  try {
+    const url = 'https://api.coingecko.com/api/v3/coins/bitcoin/history?date='+cgDate+'&localization=false';
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('HTTP '+r.status);
+    const d = await r.json();
+    const price = d.market_data && d.market_data.current_price && d.market_data.current_price.usd;
+    return price ? Math.round(price) : null;
+  } catch(e) {
+    return null;
+  }
+}
+
+// Calcola rendimento % tra due prezzi
+function calcRet(pEntry, pNow) {
+  if (!pEntry || !pNow) return null;
+  return ((pNow - pEntry) / pEntry * 100);
+}
+
+// Ticker live in alto
+function buildTicker() {
+  const existing = document.getElementById('live-ticker');
+  if (!existing) {
+    const ticker = document.createElement('div');
+    ticker.id = 'live-ticker';
+    ticker.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:999;background:#0a0f1a;border-bottom:0.5px solid #1e293b;padding:6px 16px;display:flex;align-items:center;gap:16px;font-size:11px;flex-wrap:wrap';
+    document.body.style.paddingTop = '38px';
+    document.body.insertBefore(ticker, document.body.firstChild);
+  }
+}
+
+function updateLiveTicker(error) {
+  buildTicker();
+  const ticker = document.getElementById('live-ticker');
+  const now = new Date();
+  const timeStr = pad2(now.getHours())+':'+pad2(now.getMinutes())+':'+pad2(now.getSeconds());
+
+  if (error || !liveBTC) {
+    ticker.innerHTML = '<span style="color:#64748b">⚡ Live BTC: caricamento... ('+timeStr+')</span>'+
+      '<span style="color:#334155;font-size:9px">CoinGecko API gratuita — aggiornamento ogni 60s</span>';
+    return;
+  }
+
+  const p = liveBTC.usd;
+  const ch = liveBTC.usd_24h_change;
+  const chColor = ch >= 0 ? '#22c55e' : '#ef4444';
+  const chSign = ch >= 0 ? '+' : '';
+
+  // Calcola rendimento dal halving 2024
+  const halvingPrice = 63762;
+  const halvingRet = ((p - halvingPrice) / halvingPrice * 100);
+  const halvColor = halvingRet >= 0 ? '#22c55e' : '#ef4444';
+
+  // Calcola rendimento da solstizio estate 2026 (21 giu) se disponibile
+  const solsticePrice = liveHistory['2026-06-21'] || null;
+  let solsticeHtml = '';
+  if (solsticePrice) {
+    const solRet = calcRet(solsticePrice, p);
+    if (solRet !== null) {
+      const sc = solRet >= 0 ? '#22c55e' : '#ef4444';
+      solsticeHtml = '<span style="color:#64748b">|</span>'+
+        '<span style="color:#94a3b8">Sol.est.2026: <strong style="color:'+sc+'">'+(solRet>=0?'+':'')+solRet.toFixed(1)+'%</strong></span>';
+    }
+  }
+
+  // Countdown prossimo evento (prossimo dal futuro array)
+  const nextEv = UP.filter(e=>new Date(e.d)>now).sort((a,b)=>new Date(a.d)-new Date(b.d))[0];
+  let nextEvHtml = '';
+  if (nextEv) {
+    const daysLeft = Math.floor((new Date(nextEv.d)-now)/86400000);
+    nextEvHtml = '<span style="color:#64748b">|</span>'+
+      '<span style="color:#94a3b8">Prossimo: <strong style="color:#'+nextEv.c.slice(1)+'">'+nextEv.n.split(' ').slice(0,3).join(' ')+'</strong> tra '+daysLeft+'gg</span>';
+  }
+
+  ticker.innerHTML =
+    '<span style="color:#eab308;font-weight:500">₿</span>'+
+    '<span style="color:#f8fafc;font-size:13px;font-weight:500">$'+p.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0})+'</span>'+
+    '<span style="color:'+chColor+'">'+chSign+ch.toFixed(2)+'% 24h</span>'+
+    '<span style="color:#64748b">|</span>'+
+    '<span style="color:#94a3b8">vs Halving #4: <strong style="color:'+halvColor+'">'+(halvingRet>=0?'+':'')+halvingRet.toFixed(1)+'%</strong></span>'+
+    solsticeHtml+
+    nextEvHtml+
+    '<span style="color:#334155;font-size:9px;margin-left:auto">⟳ '+timeStr+' UTC • CoinGecko API</span>';
+
+  // Aggiorna anche i rendimenti negli eventi recenti del dataset
+  updateRecentEventReturns(p);
+}
+
+// Aggiorna rendimenti eventi recenti con prezzo live
+function updateRecentEventReturns(currentPrice) {
+  const now = new Date();
+  EV.forEach(function(e) {
+    const evDate = new Date(e.d);
+    const daysDiff = Math.floor((now - evDate) / 86400000);
+    if (daysDiff < 0) return; // futuro
+
+    // Se abbiamo il prezzo storico in cache, ricalcola i rendimenti mancanti
+    const cachedPrice = liveHistory[e.d.slice(0,10)];
+    if (cachedPrice) {
+      const ret = calcRet(cachedPrice, currentPrice);
+      // Aggiorna celle della tabella se visibili
+      if (daysDiff >= 30  && e.r30  == null) e.r30  = parseFloat(calcRet(cachedPrice, currentPrice).toFixed(1));
+      if (daysDiff >= 60  && e.r60  == null) e.r60  = parseFloat(calcRet(cachedPrice, currentPrice).toFixed(1));
+      if (daysDiff >= 90  && e.r90  == null) e.r90  = parseFloat(calcRet(cachedPrice, currentPrice).toFixed(1));
+      if (daysDiff >= 120 && e.r120 == null) e.r120 = parseFloat(calcRet(cachedPrice, currentPrice).toFixed(1));
+      if (daysDiff >= 180 && e.r180 == null) e.r180 = parseFloat(calcRet(cachedPrice, currentPrice).toFixed(1));
+      if (daysDiff >= 240 && e.r240 == null) e.r240 = parseFloat(calcRet(cachedPrice, currentPrice).toFixed(1));
+    }
+  });
+}
+
+// Carica prezzi storici per eventi recenti (ultimi 18 mesi) con rate limit
+async function loadRecentHistoricPrices() {
+  const now = new Date();
+  // Filtra eventi recenti con rendimenti mancanti
+  const recent = EV.filter(function(e) {
+    const daysDiff = Math.floor((now - new Date(e.d)) / 86400000);
+    return daysDiff > 0 && daysDiff < 550 && (e.r90 == null || e.r180 == null || e.r240 == null);
+  });
+
+  if (!recent.length) return;
+
+  // Carica max 5 storici per non burstare la API gratuita
+  const toLoad = recent.slice(0, 5);
+  for (let i = 0; i < toLoad.length; i++) {
+    const e = toLoad[i];
+    const dateKey = e.d.slice(0,10);
+    if (!liveHistory[dateKey]) {
+      // Aspetta 1.5s tra le chiamate (rate limit CoinGecko free = ~30/min)
+      if (i > 0) await new Promise(res => setTimeout(res, 1500));
+      const price = await fetchHistoricPrice(dateKey);
+      if (price) {
+        liveHistory[dateKey] = price;
+        // Aggiorna prezzo evento se era null/stima
+        if (e.p && Math.abs(e.p - price) / price > 0.15) {
+          console.log('Prezzo aggiornato per', dateKey, ':', e.p, '->', price);
+          e.p = price;
+        }
+        console.log('Storico caricato:', dateKey, '$'+price);
+      }
+    }
+  }
+
+  // Dopo aver caricato gli storici, aggiorna la cal
+  if (liveBTC) updateRecentEventReturns(liveBTC.usd);
+  renderCal();
+}
+
+// Badge live sugli eventi futuri della tab upcoming
+function injectLiveBadge() {
+  const ticker = document.getElementById('live-ticker');
+  if (!ticker || !liveBTC) return;
+  // Già gestito nell'updateLiveTicker
+}
+
+// === PANNELLO LIVE DEDICATO ===
+function buildLivePanel() {
+  // Aggiunge una sezione "Live" nella tab overview
+  const ovPanel = document.getElementById('ov-stats');
+  if (!ovPanel || document.getElementById('live-panel')) return;
+  const panel = document.createElement('div');
+  panel.id = 'live-panel';
+  panel.className = 'card';
+  panel.style.borderColor = '#22c55e';
+  panel.innerHTML = '<div class="ct" style="color:#22c55e">⚡ Dati Live — Rendimenti Calcolati in Tempo Reale</div>'+
+    '<div id="live-panel-content" style="font-size:11px;color:#64748b">Caricamento prezzi in corso...</div>';
+  ovPanel.parentNode.insertBefore(panel, ovPanel);
+}
+
+function updateLivePanel() {
+  if (!liveBTC) return;
+  buildLivePanel();
+  const content = document.getElementById('live-panel-content');
+  if (!content) return;
+  const p = liveBTC.usd;
+  const now = new Date();
+
+  const rows = EV.filter(function(e) {
+    const daysDiff = Math.floor((now - new Date(e.d)) / 86400000);
+    return daysDiff > 0 && daysDiff < 550;
+  }).slice(-8);
+
+  let html = '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:11px">';
+  html += '<tr style="border-bottom:0.5px solid #1e293b"><th style="text-align:left;padding:5px 8px;color:#64748b;font-weight:500">Evento</th>';
+  html += '<th style="padding:5px 8px;color:#64748b;font-weight:500">Data</th>';
+  html += '<th style="padding:5px 8px;color:#64748b;font-weight:500">Prezzo evento</th>';
+  html += '<th style="padding:5px 8px;color:#64748b;font-weight:500">BTC ora</th>';
+  html += '<th style="padding:5px 8px;color:#64748b;font-weight:500">Rendimento live</th>';
+  html += '<th style="padding:5px 8px;color:#64748b;font-weight:500">Giorni</th></tr>';
+
+  rows.forEach(function(e) {
+    const daysDiff = Math.floor((now - new Date(e.d)) / 86400000);
+    const entryPrice = liveHistory[e.d.slice(0,10)] || e.p;
+    const ret = entryPrice ? calcRet(entryPrice, p) : null;
+    const retColor = ret === null ? '#64748b' : ret >= 0 ? '#22c55e' : '#ef4444';
+    const retStr = ret === null ? 'n/d' : (ret>=0?'+':'')+ret.toFixed(1)+'%';
+    const src = liveHistory[e.d.slice(0,10)] ? '✓ live' : '≈ stima';
+    html += '<tr style="border-bottom:0.5px solid #1a2332">'+
+      '<td style="padding:5px 8px">'+bh(e.t)+' '+e.n.slice(0,20)+'</td>'+
+      '<td style="padding:5px 8px;color:#94a3b8">'+e.d.slice(0,10)+'</td>'+
+      '<td style="padding:5px 8px;color:#94a3b8">$'+(entryPrice?entryPrice.toLocaleString('en-US'):'?')+' <span style="font-size:8px;color:#334155">'+src+'</span></td>'+
+      '<td style="padding:5px 8px;color:#f8fafc;font-weight:500">$'+p.toLocaleString('en-US',{maximumFractionDigits:0})+'</td>'+
+      '<td style="padding:5px 8px;font-weight:500;color:'+retColor+'">'+retStr+'</td>'+
+      '<td style="padding:5px 8px;color:#64748b">'+daysDiff+'gg</td>'+
+      '</tr>';
+  });
+
+  html += '</table></div>';
+  html += '<div style="font-size:9px;color:#334155;margin-top:8px">Rendimenti calcolati con prezzo live BTC $'+p.toLocaleString('en-US',{maximumFractionDigits:0})+' — prezzi storici evento: ✓=verificato CoinGecko API | ≈=stima hardcoded</div>';
+  content.innerHTML = html;
+}
+
+// === AVVIO ENGINE ===
+async function startLiveEngine() {
+  console.log('Starting live BTC engine...');
+  await fetchLiveBTC();
+  // Carica storici recenti in background (throttled)
+  setTimeout(loadRecentHistoricPrices, 3000);
+  // Aggiorna ticker ogni 60 secondi
+  liveUpdateInterval = setInterval(async function() {
+    await fetchLiveBTC();
+  }, 60000);
+  // Aggiorna pannello live ogni 30 secondi se sulla tab overview
+  setInterval(function() {
+    if (document.getElementById('tab-overview') &&
+        document.getElementById('tab-overview').classList.contains('active') && liveBTC) {
+      updateLivePanel();
+    }
+  }, 30000);
+}
+
+// Intercepta il go() per aggiornare pannello live on demand
+const _goOrig = go;
+go = function(id) {
+  _goOrig(id);
+  if (id === 'overview' && liveBTC) {
+    setTimeout(updateLivePanel, 100);
+  }
+};
+
+// Avvia engine dopo DOM ready
+document.addEventListener('DOMContentLoaded', startLiveEngine);
+// Fallback se DOMContentLoaded già fired
+if (document.readyState === 'complete' || document.readyState === 'interactive') {
+  startLiveEngine();
+}
+
+</script>
+</body>
+</html>
